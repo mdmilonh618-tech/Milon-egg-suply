@@ -1,0 +1,272 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUser(data, userId) {
+      return data.userId == userId &&
+             data.userId is string &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 40 &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 80 &&
+             data.godownCases is int && data.godownCases >= 0 && data.godownCases <= 1000000 &&
+             data.godownLoosePieces is int && data.godownLoosePieces >= 0 && data.godownLoosePieces <= 29 &&
+             data.vanCases is int && data.vanCases >= 0 && data.vanCases <= 1000000 &&
+             data.vanLoosePieces is int && data.vanLoosePieces >= 0 && data.vanLoosePieces <= 29 &&
+             data.monthlyProfitTarget is int && data.monthlyProfitTarget >= 0 && data.monthlyProfitTarget <= 100000000;
+    }
+
+    function isValidShop(data, userId) {
+      return data.userId == userId &&
+             data.userId is string &&
+             (!('localId' in data) || (data.localId is int && data.localId >= 0)) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.routeName is string && data.routeName.size() >= 1 && data.routeName.size() <= 80 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             data.dueAmount is int && data.dueAmount >= 0 && data.dueAmount <= 100000000 &&
+             data.distanceMeters is int && data.distanceMeters >= 0 && data.distanceMeters <= 500000;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId &&
+             data.userId is string &&
+             (!('localId' in data) || (data.localId is int && data.localId >= 0)) &&
+             data.txType in ['ORDER', 'COLLECTION', 'EXPENSE', 'MEMO', 'BROKEN_EGG', 'DEALER_STOCK'] &&
+             (!('shopId' in data) || (data.shopId is string && data.shopId.size() <= 128)) &&
+             data.shopName is string && data.shopName.size() <= 100 &&
+             data.casesCount is int && data.casesCount >= 0 && data.casesCount <= 100000 &&
+             data.piecesCount is int && data.piecesCount >= 0 && data.piecesCount <= 1000000 &&
+             data.ratePerCase is int && data.ratePerCase >= 0 && data.ratePerCase <= 100000 &&
+             data.totalAmount is int && data.totalAmount >= 0 && data.totalAmount <= 100000000 &&
+             data.paidAmount is int && data.paidAmount >= 0 && data.paidAmount <= 100000000 &&
+             data.dueAmount is int && data.dueAmount >= 0 && data.dueAmount <= 100000000 &&
+             data.profitAmount is int && data.profitAmount >= -10000000 && data.profitAmount <= 100000000 &&
+             data.status in ['COMPLETED', 'PENDING'] &&
+             data.synced is bool &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             data.monthKey is string && data.monthKey.size() == 7 &&
+             (!('createdAtMillis' in data) || (data.createdAtMillis is int && data.createdAtMillis >= 0));
+    }
+
+    function isValidCapitalEntry(data, userId) {
+      return data.userId == userId &&
+             data.userId is string &&
+             data.localId is int && data.localId >= 0 &&
+             data.entryType in ['INITIAL', 'ADDITION', 'FARM_PAYMENT', 'OTHER_EXPENSE'] &&
+             data.direction in ['IN', 'OUT'] &&
+             data.amount is int && data.amount >= 0 && data.amount <= 100000000 &&
+             data.sourceOrReason is string && data.sourceOrReason.size() <= 120 &&
+             data.note is string && data.note.size() <= 300 &&
+             data.paymentMethod is string && data.paymentMethod.size() <= 40 &&
+             (!('supplierId' in data) || (data.supplierId is int && data.supplierId >= 0)) &&
+             data.supplierName is string && data.supplierName.size() <= 100 &&
+             (!('stockPurchaseId' in data) || (data.stockPurchaseId is int && data.stockPurchaseId >= 0)) &&
+             data.chalanNumber is string && data.chalanNumber.size() <= 60 &&
+             data.referenceCode is string && data.referenceCode.size() <= 40 &&
+             data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 128 &&
+             data.deleted is bool &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             data.timestampMillis is int && data.timestampMillis >= 0 &&
+             data.syncStatus in ['PENDING', 'SYNCED'];
+    }
+
+    function isValidSupplier(data, userId) {
+      return data.userId == userId &&
+             data.userId is string &&
+             data.localId is int && data.localId >= 0 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.address is string && data.address.size() <= 200 &&
+             data.totalPurchasedAmount is int && data.totalPurchasedAmount >= 0 && data.totalPurchasedAmount <= 1000000000 &&
+             data.totalPaidAmount is int && data.totalPaidAmount >= 0 && data.totalPaidAmount <= 1000000000 &&
+             data.dueAmount is int && data.dueAmount >= 0 && data.dueAmount <= 1000000000 &&
+             data.updatedAtMillis is int && data.updatedAtMillis >= 0;
+    }
+
+    function isValidFarmPurchase(data, userId) {
+      return data.userId == userId &&
+             data.userId is string &&
+             data.localId is int && data.localId >= 0 &&
+             data.chalanNumber is string && data.chalanNumber.size() <= 60 &&
+             data.supplierId is int && data.supplierId >= 0 &&
+             data.supplierName is string && data.supplierName.size() >= 1 && data.supplierName.size() <= 100 &&
+             data.casesCount is int && data.casesCount >= 0 && data.casesCount <= 100000 &&
+             data.loosePieces is int && data.loosePieces >= 0 && data.loosePieces <= 100000 &&
+             data.piecesPerCase is int && data.piecesPerCase >= 1 && data.piecesPerCase <= 1000 &&
+             data.totalPieces is int && data.totalPieces >= 0 && data.totalPieces <= 10000000 &&
+             data.pricePerEggPoisha is int && data.pricePerEggPoisha >= 0 && data.pricePerEggPoisha <= 1000000 &&
+             data.totalPurchaseCost is int && data.totalPurchaseCost >= 0 && data.totalPurchaseCost <= 1000000000 &&
+             data.paidAgainstChalan is int && data.paidAgainstChalan >= 0 && data.paidAgainstChalan <= 1000000000 &&
+             data.dueAgainstChalan is int && data.dueAgainstChalan >= 0 && data.dueAgainstChalan <= 1000000000 &&
+             data.note is string && data.note.size() <= 300 &&
+             data.deleted is bool &&
+             data.dateKey is string && data.dateKey.size() == 10 &&
+             data.timestampMillis is int && data.timestampMillis >= 0 &&
+             data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 128;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'roleTitle', 'businessName', 'godownCases', 'godownLoosePieces', 'vanCases', 'vanLoosePieces', 'monthlyProfitTarget', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'roleTitle', 'businessName', 'godownCases', 'godownLoosePieces', 'vanCases', 'vanLoosePieces', 'monthlyProfitTarget', 'createdAt', 'updatedAt']) &&
+                       isValidUser(incoming(), userId) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUser(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'roleTitle', 'businessName', 'godownCases', 'godownLoosePieces', 'vanCases', 'vanLoosePieces', 'monthlyProfitTarget', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /shops/{shopId} {
+        allow get: if isOwner(userId) && isValidId(shopId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(shopId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'routeName', 'dueAmount', 'distanceMeters', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'name', 'routeName', 'phone', 'dueAmount', 'distanceMeters', 'createdAt', 'updatedAt']) &&
+                         isValidShop(incoming(), userId) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(shopId) &&
+                         isValidShop(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'name', 'routeName', 'phone', 'dueAmount', 'distanceMeters', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(shopId);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll(['userId', 'txType', 'shopName', 'casesCount', 'piecesCount', 'ratePerCase', 'totalAmount', 'paidAmount', 'dueAmount', 'profitAmount', 'status', 'synced', 'dateKey', 'monthKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'txType', 'shopId', 'shopName', 'casesCount', 'piecesCount', 'ratePerCase', 'totalAmount', 'paidAmount', 'dueAmount', 'profitAmount', 'status', 'synced', 'note', 'dateKey', 'monthKey', 'createdAtMillis', 'createdAt', 'updatedAt']) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'paidAmount', 'dueAmount', 'status', 'synced', 'note', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+
+      match /capitalEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'entryType', 'direction', 'amount', 'sourceOrReason', 'note', 'paymentMethod', 'supplierName', 'chalanNumber', 'referenceCode', 'idempotencyKey', 'deleted', 'dateKey', 'timestampMillis', 'syncStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'entryType', 'direction', 'amount', 'sourceOrReason', 'note', 'paymentMethod', 'supplierId', 'supplierName', 'stockPurchaseId', 'chalanNumber', 'referenceCode', 'idempotencyKey', 'deleted', 'dateKey', 'timestampMillis', 'syncStatus', 'createdAt', 'updatedAt']) &&
+                         isValidCapitalEntry(incoming(), userId) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidCapitalEntry(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'amount', 'sourceOrReason', 'note', 'paymentMethod', 'dateKey', 'deleted', 'syncStatus', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isOwner(userId) && isValidId(supplierId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(supplierId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'name', 'phone', 'address', 'totalPurchasedAmount', 'totalPaidAmount', 'dueAmount', 'updatedAtMillis', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'name', 'phone', 'address', 'totalPurchasedAmount', 'totalPaidAmount', 'dueAmount', 'updatedAtMillis', 'createdAt', 'updatedAt']) &&
+                         isValidSupplier(incoming(), userId) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(supplierId) &&
+                         isValidSupplier(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'name', 'phone', 'address', 'totalPurchasedAmount', 'totalPaidAmount', 'dueAmount', 'updatedAtMillis', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(supplierId);
+      }
+
+      match /farmPurchases/{purchaseId} {
+        allow get: if isOwner(userId) && isValidId(purchaseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'chalanNumber', 'supplierId', 'supplierName', 'casesCount', 'loosePieces', 'piecesPerCase', 'totalPieces', 'pricePerEggPoisha', 'totalPurchaseCost', 'paidAgainstChalan', 'dueAgainstChalan', 'note', 'deleted', 'dateKey', 'timestampMillis', 'idempotencyKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'chalanNumber', 'supplierId', 'supplierName', 'casesCount', 'loosePieces', 'piecesPerCase', 'totalPieces', 'pricePerEggPoisha', 'totalPurchaseCost', 'paidAgainstChalan', 'dueAgainstChalan', 'note', 'deleted', 'dateKey', 'timestampMillis', 'idempotencyKey', 'createdAt', 'updatedAt']) &&
+                         isValidFarmPurchase(incoming(), userId) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         isValidFarmPurchase(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'chalanNumber', 'casesCount', 'loosePieces', 'piecesPerCase', 'totalPieces', 'pricePerEggPoisha', 'totalPurchaseCost', 'paidAgainstChalan', 'dueAgainstChalan', 'note', 'deleted', 'dateKey', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(purchaseId);
+      }
+    }
+  }
+}

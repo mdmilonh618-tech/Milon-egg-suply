@@ -1,0 +1,8 @@
+{
+  "name": "Milon Egg Supply",
+  "description": "Milon Egg Supply — Offline-first egg wholesale SR route, catalog, stock, sales, baki ledger, memo, salary, capital, and audit app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

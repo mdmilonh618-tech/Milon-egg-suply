@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "EggSupplyUser": {
+      "title": "EggSupplyUser",
+      "description": "Authenticated SR or dealer profile, godown stock, and monthly profit target.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "roleTitle": { "type": "string" },
+        "businessName": { "type": "string" },
+        "godownCases": { "type": "integer" },
+        "godownLoosePieces": { "type": "integer" },
+        "vanCases": { "type": "integer" },
+        "vanLoosePieces": { "type": "integer" },
+        "monthlyProfitTarget": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "roleTitle",
+        "businessName",
+        "godownCases",
+        "godownLoosePieces",
+        "vanCases",
+        "vanLoosePieces",
+        "monthlyProfitTarget",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShopRecord": {
+      "title": "ShopRecord",
+      "description": "Customer shop on an SR delivery route with due balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "name": { "type": "string" },
+        "routeName": { "type": "string" },
+        "phone": { "type": "string" },
+        "dueAmount": { "type": "integer" },
+        "distanceMeters": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "routeName",
+        "dueAmount",
+        "distanceMeters",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EggTransaction": {
+      "title": "EggTransaction",
+      "description": "Sales order, collection, expense, memo, broken egg log, or dealer stock entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "txType": {
+          "type": "string",
+          "enum": ["ORDER", "COLLECTION", "EXPENSE", "MEMO", "BROKEN_EGG", "DEALER_STOCK"]
+        },
+        "shopId": { "type": "string" },
+        "shopName": { "type": "string" },
+        "casesCount": { "type": "integer" },
+        "piecesCount": { "type": "integer" },
+        "ratePerCase": { "type": "integer" },
+        "totalAmount": { "type": "integer" },
+        "paidAmount": { "type": "integer" },
+        "dueAmount": { "type": "integer" },
+        "profitAmount": { "type": "integer" },
+        "status": {
+          "type": "string",
+          "enum": ["COMPLETED", "PENDING"]
+        },
+        "synced": { "type": "boolean" },
+        "note": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "createdAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "txType",
+        "shopName",
+        "casesCount",
+        "piecesCount",
+        "ratePerCase",
+        "totalAmount",
+        "paidAmount",
+        "dueAmount",
+        "profitAmount",
+        "status",
+        "synced",
+        "dateKey",
+        "monthKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CapitalEntry": {
+      "title": "CapitalEntry",
+      "description": "Business capital inflow, farm supplier payment, or capital expense ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "entryType": {
+          "type": "string",
+          "enum": ["INITIAL", "ADDITION", "FARM_PAYMENT", "OTHER_EXPENSE"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["IN", "OUT"]
+        },
+        "amount": { "type": "integer" },
+        "sourceOrReason": { "type": "string" },
+        "note": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "supplierId": { "type": "integer" },
+        "supplierName": { "type": "string" },
+        "stockPurchaseId": { "type": "integer" },
+        "chalanNumber": { "type": "string" },
+        "referenceCode": { "type": "string" },
+        "idempotencyKey": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "dateKey": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "syncStatus": {
+          "type": "string",
+          "enum": ["PENDING", "SYNCED"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "entryType",
+        "direction",
+        "amount",
+        "sourceOrReason",
+        "note",
+        "paymentMethod",
+        "supplierName",
+        "chalanNumber",
+        "referenceCode",
+        "idempotencyKey",
+        "deleted",
+        "dateKey",
+        "timestampMillis",
+        "syncStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupplierProfile": {
+      "title": "SupplierProfile",
+      "description": "Farm egg supplier account with cumulative purchases, payments, and due balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "totalPurchasedAmount": { "type": "integer" },
+        "totalPaidAmount": { "type": "integer" },
+        "dueAmount": { "type": "integer" },
+        "updatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "name",
+        "phone",
+        "address",
+        "totalPurchasedAmount",
+        "totalPaidAmount",
+        "dueAmount",
+        "updatedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmStockPurchase": {
+      "title": "FarmStockPurchase",
+      "description": "Farm chalan stock purchase linked to supplier and godown inventory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "chalanNumber": { "type": "string" },
+        "supplierId": { "type": "integer" },
+        "supplierName": { "type": "string" },
+        "casesCount": { "type": "integer" },
+        "loosePieces": { "type": "integer" },
+        "piecesPerCase": { "type": "integer" },
+        "totalPieces": { "type": "integer" },
+        "pricePerEggPoisha": { "type": "integer" },
+        "totalPurchaseCost": { "type": "integer" },
+        "paidAgainstChalan": { "type": "integer" },
+        "dueAgainstChalan": { "type": "integer" },
+        "note": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "dateKey": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "idempotencyKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "chalanNumber",
+        "supplierId",
+        "supplierName",
+        "casesCount",
+        "loosePieces",
+        "piecesPerCase",
+        "totalPieces",
+        "pricePerEggPoisha",
+        "totalPurchaseCost",
+        "paidAgainstChalan",
+        "dueAgainstChalan",
+        "note",
+        "deleted",
+        "dateKey",
+        "timestampMillis",
+        "idempotencyKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/EggSupplyUser" },
+      "description": "User SR profile, godown stock, and monthly profit target."
+    },
+    "/users/{userId}/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/ShopRecord" },
+      "description": "User's route shops and due balances."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/EggTransaction" },
+      "description": "Daily orders, collections, expenses, memos, broken eggs, and dealer stock logs."
+    },
+    "/users/{userId}/capitalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CapitalEntry" },
+      "description": "Business capital inflows, farm payments, and capital expenses."
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/SupplierProfile" },
+      "description": "Farm egg suppliers and running due balances."
+    },
+    "/users/{userId}/farmPurchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/FarmStockPurchase" },
+      "description": "Farm stock chalan purchases."
+    }
+  }
+}
